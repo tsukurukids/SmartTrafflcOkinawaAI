@@ -1,0 +1,22 @@
+{
+  "name": "SmartTrafficOkinawaAI",
+  "short_name": "SmartTraffic",
+  "description": "沖縄の渋滞予測・案内ナビゲーションアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f3f4",
+  "theme_color": "#1a73e8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

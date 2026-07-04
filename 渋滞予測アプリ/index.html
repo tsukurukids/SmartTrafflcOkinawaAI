@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartTrafficOkinawaAI</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1a73e8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SmartTraffic">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <!-- Google Fonts for premium tech feel -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f1f3f4;
+            --panel-bg: rgba(255, 255, 255, 0.98);
+            --border-color: #dadce0;
+            --accent-blue: #1a73e8;
+            --accent-green: #188038;
+            --accent-yellow: #f9ab00;
+            --accent-red: #d93025;
+            --text-color: #3c4043;
+            --text-bright: #202124;
+            --glow-shadow: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Google Sans', 'Roboto', 'Noto Sans JP', sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Header */
+        header {
+            z-index: 10;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 24px;
+            height: 34px;
+            background: #d93025;
+            border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+            position: relative;
+            transform: scale(0.9);
+        }
+
+        .logo-icon::before {
+            content: '';
+            position: absolute;
+            top: 22%;
+            left: 22%;
+            width: 56%;
+            height: 40%;
+            background: #ffffff;
+            border-radius: 50%;
+        }
+
+        h1 {
+            font-size: 1.25rem;
+            color: #1a73e8;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        h1 span {
+            font-size: 0.8rem;
+            font-weight: normal;
+            color: #5f6368;
+            border-left: 1px solid var(--border-color);
+            padding-left: 10px;
+            margin-left: 2px;
+        }
+
+        /* App Main Area */
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            position: relative;
+            z-index: 2;
+            height: calc(100vh - 57px);
+        }
+
+        /* Map Canvas Area */
+        .map-container {
+            position: relative;
+            background-color: #f4f3f0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #mapCanvas {
+            display: block;
+            background-color: #f4f3f0;
+            cursor: grab;
+        }
+
+        #mapCanvas:active {
+            cursor: grabbing;
+        }
+
+        /* Dashboard Panel */
+        .dashboard {
+            background: #ffffff;
+            border-left: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 16px;
+            gap: 16px;
+            overflow-y: auto;
+            z-index: 5;
+            box-shadow: -2px 0 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .panel-section {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            position: relative;
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--accent-blue);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e8eaed;
+            padding-bottom: 8px;
+        }
+
+        .panel-title span.sub {
+            font-size: 0.75rem;
+            color: #70757a;
+            font-weight: normal;
+        }
+
+        /* Screen States Control */
+        .screen-container {
+            display: none;
+        }
+
+        .screen-container.active {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* Custom Mode Buttons (Google style rounded pills) */
+        .mode-selector {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .mode-btn {
+            flex: 1;
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            color: #3c4043;
+            padding: 8px 4px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+        }
+
+        .mode-btn.active {
+            background: #e8f0fe;
+            border-color: #1a73e8;
+            color: #1a73e8;
+        }
+
+        .mode-btn:hover:not(.active) {
+            background: #f8f9fa;
+        }
+
+        /* Screen 1: Top View Details */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .status-card {
+            background: #f8f9fa;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .status-val {
+            font-family: 'Google Sans', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--text-bright);
+            margin-top: 4px;
+        }
+
+        /* Simulated Camera Box */
+        .camera-box {
+            position: relative;
+            width: 100%;
+            height: 150px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f1f3f4;
+            border: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            background: radial-gradient(circle, #f8f9fa 0%, #e8eaed 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .camera-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+            font-size: 0.75rem;
+            color: #3c4043;
+            font-weight: 500;
+        }
+
+        .scanner-bar {
+            width: 100%;
+            height: 2px;
+            background: var(--accent-blue);
+            position: absolute;
+            top: 0;
+            left: 0;
+            box-shadow: 0 0 6px var(--accent-blue);
+            animation: scan 3s linear infinite;
+        }
+
+        @keyframes scan {
+            0% {
+                top: 0%;
+            }
+
+            50% {
+                top: 100%;
+            }
+
+            100% {
+                top: 0%;
+            }
+        }
+
+        /* AI Camera Object Boxes simulated */
+        .ai-object {
+            position: absolute;
+            border: 2px solid var(--accent-yellow);
+            color: var(--accent-yellow);
+            font-weight: bold;
+            font-size: 8px;
+            padding: 1px;
+            pointer-events: none;
+            background: rgba(249, 171, 0, 0.12);
+            border-radius: 4px;
+        }
+
+        /* Destination Input Screen (Screen 2) */
+        .form-group {
+            margin-bottom: 0px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #5f6368;
+        }
+
+        .dest-select {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            color: var(--text-bright);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .dest-select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+        }
+
+        .action-btn {
+            width: 100%;
+            background: #1a73e8;
+            border: none;
+            color: #fff;
+            padding: 12px;
+            border-radius: 24px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3);
+        }
+
+        .action-btn:hover {
+            background-color: #1557b0;
+            box-shadow: 0 1px 3px 1px rgba(60, 64, 67, 0.2);
+        }
+
+        .danger-btn {
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            color: #d93025;
+            box-shadow: none;
+        }
+
+        .danger-btn:hover {
+            background: #fce8e6;
+            border-color: #fce8e6;
+            color: #c5221f;
+            box-shadow: none;
+        }
+
+        /* Navigation Screen (Screen 3) */
+        .route-info {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #f1f3f4;
+            padding-bottom: 8px;
+        }
+
+        .info-row .val {
+            font-weight: 500;
+            color: var(--text-bright);
+        }
+
+        .nav-instruction {
+            background: #e8f0fe;
+            border-left: 4px solid var(--accent-blue);
+            padding: 12px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            line-height: 1.5;
+            color: #1967d2;
+        }
+
+        /* Voice Panel */
+        .voice-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fa;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 6px 12px;
+        }
+
+        .voice-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .voice-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+        }
+
+        .voice-indicator.speaking {
+            animation: speak-pulse 0.4s infinite alternate;
+            background: var(--accent-green);
+        }
+
+        @keyframes speak-pulse {
+            from {
+                transform: scale(1);
+                opacity: 0.6;
+            }
+
+            to {
+                transform: scale(1.4);
+                opacity: 1;
+            }
+        }
+
+        .voice-btn {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            color: #3c4043;
+            padding: 4px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .voice-btn:hover {
+            background: #f1f3f4;
+            border-color: #dadce0;
+        }
+
+        /* Traffic Levels Guide Box */
+        .level-guide {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+
+        .level-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .normal-dot {
+            background-color: var(--accent-green);
+        }
+
+        .congested-dot {
+            background-color: var(--accent-yellow);
+        }
+
+        .jam-dot {
+            background-color: var(--accent-red);
+        }
+
+        /* HUD overlays on Canvas (Google Maps Info Cards) */
+        .hud-overlay {
+            position: absolute;
+            pointer-events: none;
+            font-size: 0.8rem;
+            z-index: 3;
+            background: #ffffff;
+            color: #3c4043;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 8px 12px;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3);
+            line-height: 1.4;
+        }
+
+        .hud-top-left {
+            top: 15px;
+            left: 15px;
+        }
+
+        .hud-bottom-left {
+            bottom: 15px;
+            left: 15px;
+        }
+
+        .hud-top-right {
+            top: 15px;
+            right: 15px;
+            text-align: right;
+        }
+
+        /* Speed Control Simulator Slider */
+        .simulator-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .slider-group label {
+            font-size: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .slider-group input {
+            width: 100%;
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        /* Map Floating Controls */
+        .map-control-zoom {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 4;
+            pointer-events: auto;
+        }
+
+        .map-control-layers {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 6px;
+            z-index: 4;
+            pointer-events: auto;
+        }
+
+        .map-ctrl-btn {
+            width: 40px;
+            height: 40px;
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            font-size: 1.4rem;
+            color: #5f6368;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: normal;
+            transition: background-color 0.2s;
+            outline: none;
+        }
+
+        .map-ctrl-btn:hover {
+            background-color: #f8f9fa;
+            color: #202124;
+        }
+
+        .map-ctrl-btn:active {
+            background-color: #f1f3f4;
+        }
+
+        .map-ctrl-btn-large {
+            padding: 0 16px;
+            height: 40px;
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #5f6368;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .map-ctrl-btn-large.active {
+            background-color: #1a73e8;
+            color: #ffffff;
+            border-color: #1a73e8;
+        }
+
+        .map-ctrl-btn-large:hover:not(.active) {
+            background-color: #f8f9fa;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+                height: calc(100vh - 49px);
+            }
+
+            .dashboard {
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+                max-height: 45vh;
+                padding: 12px;
+                gap: 12px;
+            }
+
+            .hud-overlay {
+                font-size: 0.7rem;
+                padding: 4px 8px;
+            }
+
+            .hud-top-left {
+                top: 10px;
+                left: 10px;
+            }
+
+            .hud-top-right {
+                top: 10px;
+                right: 10px;
+            }
+
+            .hud-bottom-left {
+                bottom: 10px;
+                left: 10px;
+            }
+
+            .map-control-layers {
+                top: 10px;
+                right: 10px;
+                gap: 4px;
+            }
+
+            .map-control-layers select {
+                height: 32px;
+                font-size: 0.75rem;
+                padding: 0 6px;
+            }
+
+            .map-ctrl-btn-large {
+                height: 32px;
+                padding: 0 8px;
+                font-size: 0.75rem;
+            }
+
+            .map-control-zoom {
+                bottom: 10px;
+                right: 10px;
+            }
+
+            .map-ctrl-btn {
+                width: 32px;
+                height: 32px;
+                font-size: 1.1rem;
+            }
+
+            .panel-section {
+                padding: 12px;
+            }
+
+            header h1 {
+                font-size: 1rem;
+            }
+
+            header h1 span {
+                display: none;
+            }
+
+            .voice-control {
+                padding: 4px 8px;
+            }
+
+            header {
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon"></div>
+            <h1>SmartTrafficOkinawaAI <span>沖縄渋滞予測・案内ナビ</span></h1>
+        </div>
+        <div class="voice-control">
+            <div class="voice-status">
+                <div class="voice-indicator" id="voiceIndicator"></div>
+                <span style="font-family: 'Noto Sans JP', sans-serif; font-size: 0.8rem;" id="voiceStateText">AI音声:
+                    待機中</span>
+            </div>
+            <button class="voice-btn" onclick="testVoice()">音声テスト</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- Map Canvas Viewport -->
+        <div class="map-container" id="mapContainer">
+            <!-- HUD Stats on map -->
+            <div class="hud-overlay hud-top-left">
+                システム状態: 正常稼働中<br>
+                GPS追跡: 接続完了<br>
+                AIカメラフィード: ライブ配信中
+            </div>
+            <div class="hud-overlay hud-top-right" id="hudDateTime">
+                2026-06-20<br>11:30:10
+            </div>
+            <div class="hud-overlay hud-bottom-left" id="hudCoordinates">
+                シミュレーションマップ有効<br>
+                縮尺: 1px = 1.2m
+            </div>
+
+            <!-- Floating Map Controls (Google Maps Style) -->
+            <div class="map-control-zoom">
+                <button class="map-ctrl-btn" onclick="recenterMap()" style="font-size: 1.1rem; margin-bottom: 8px;"
+                    title="現在地にセンター合わせ">🎯</button>
+                <button class="map-ctrl-btn" onclick="zoomIn()">＋</button>
+                <button class="map-ctrl-btn" onclick="zoomOut()">－</button>
+            </div>
+            <div class="map-control-layers">
+                <select id="areaSelect" onchange="changeMapArea(this.value)"
+                    style="width: auto; padding: 0 10px; height: 40px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.2); font-weight: 500; font-size: 0.8rem; border: 1px solid #dadce0; outline: none; background: #ffffff; cursor: pointer; color: #5f6368;">
+                    <option value="naha">那覇市街</option>
+                    <option value="urasoe">浦添市</option>
+                    <option value="ginowan">宜野湾市</option>
+                    <option value="okinawa_city_area">沖縄市</option>
+                    <option value="nago">名護市</option>
+                    <option value="okinawa">沖縄本島全域</option>
+                </select>
+                <button class="map-ctrl-btn-large active" id="layer-map" onclick="toggleLayer('map')">地図</button>
+                <button class="map-ctrl-btn-large" id="layer-sat" onclick="toggleLayer('sat')">航空写真</button>
+                <button class="map-ctrl-btn-large active" id="layer-traffic" onclick="toggleTraffic()">🚦 渋滞状況</button>
+            </div>
+
+            <canvas id="mapCanvas"></canvas>
+        </div>
+
+        <!-- Right Side Configuration & Stats -->
+        <div class="dashboard">
+
+            <!-- Active Selection Mode (Walk, Car, Monorail) -->
+            <div class="panel-section">
+                <div class="panel-title">
+                    <span>MODE SELECT</span>
+                    <span class="sub">移動手段の選択</span>
+                </div>
+                <div class="mode-selector">
+                    <button class="mode-btn active" id="btn-walk" onclick="playSoundEffect('click'); setMode('walk')">
+                        <span style="font-size: 1.2rem;">🚶</span>
+                        <span>徒歩</span>
+                    </button>
+                    <button class="mode-btn" id="btn-car" onclick="playSoundEffect('click'); setMode('car')">
+                        <span style="font-size: 1.2rem;">🚗</span>
+                        <span>自動車</span>
+                    </button>
+                    <button class="mode-btn" id="btn-monorail" onclick="playSoundEffect('click'); setMode('monorail')">
+                        <span style="font-size: 1.2rem;">🚝</span>
+                        <span>モノレール</span>
+                    </button>
+                    <button class="mode-btn" id="btn-bus" onclick="playSoundEffect('click'); setMode('bus')">
+                        <span style="font-size: 1.2rem;">🚌</span>
+                        <span>バス</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Screen 1: Top Dashboard Screen -->
+            <div id="screen-top" class="screen-container active">
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>LIVE TELEMETRY</span>
+                        <span class="sub">現在の移動速度と混雑度</span>
+                    </div>
+                    <div class="status-grid">
+                        <div class="status-card">
+                            <div style="font-size:0.7rem; color: var(--accent-blue); font-weight: bold;">GPS計測速度</div>
+                            <div class="status-val" id="gpsSpeedVal">0.0 km/h</div>
+                        </div>
+                        <div class="status-card">
+                            <div style="font-size:0.7rem; color: var(--accent-green); font-weight: bold;">エリア混雑状況</div>
+                            <div class="status-val" id="congestionLevelVal">快適</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>AI CAMERA FEED</span>
+                        <span class="sub">交差点画像AIリアルタイム解析</span>
+                    </div>
+                    <div class="camera-box">
+                        <div class="camera-feed" id="cameraFeed">
+                            <!-- Image element for user uploaded image -->
+                            <img id="uploadedImage"
+                                style="display:none; width:100%; height:100%; object-fit:cover; opacity: 0.75;" />
+                            <div class="scanner-bar"></div>
+                            <div class="camera-overlay">
+                                <span>広域カメラ [CAM-01: 駅前交差点]</span>
+                                <span id="cameraDetections">検知数: 0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px; display: flex; gap: 8px;">
+                        <input type="file" id="cameraFileInput" accept="image/*" style="display: none;"
+                            onchange="handleImageUpload(event)">
+                        <button class="voice-btn" style="flex: 1; padding: 8px;"
+                            onclick="document.getElementById('cameraFileInput').click()">画像をアップロード</button>
+                        <button class="voice-btn" style="padding: 8px;" id="btnResetCam" onclick="resetCameraImage()"
+                            disabled>リセット</button>
+                    </div>
+                    <div id="imageTypeContainer"
+                        style="margin-top: 8px; display: none; flex-direction: column; gap: 4px;">
+                        <label style="font-size: 0.7rem; color: var(--text-color);">画像の主な被写体を選択（AI判定の調整）:</label>
+                        <select class="dest-select" id="imageTypeSelect" onchange="changeUploadImageType()"
+                            style="padding: 6px; font-size: 0.8rem;">
+                            <option value="cars_heavy">車両が多い (渋滞・混雑)</option>
+                            <option value="cars_light">車両が少ない (スムーズ)</option>
+                            <option value="pedestrians_heavy">歩行者が多い (混雑)</option>
+                            <option value="pedestrians_light">歩行者が少ない (スムーズ)</option>
+                            <option value="obstacles">障害物がある (事故・工事)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="action-btn" onclick="goToDestinationInput()">目的地を設定する</button>
+            </div>
+
+            <!-- Screen 2: Destination Selection Screen -->
+            <div id="screen-input" class="screen-container">
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>DESTINATION SETTING</span>
+                        <span class="sub">目的地設定</span>
+                    </div>
+                    <div class="form-group">
+                        <label for="selectStart">出発地 (START)</label>
+                        <select class="dest-select" id="selectStart" onchange="calculateRoutePreview()">
+                            <!-- Will fill programmatically -->
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-top: 15px;">
+                        <label for="selectEnd">目的地 (GOAL)</label>
+                        <select class="dest-select" id="selectEnd" onchange="calculateRoutePreview()">
+                            <!-- Will fill programmatically -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- AI Recommendation Panel -->
+                <div class="panel-section" id="aiRecommendPanel"
+                    style="margin-bottom: 20px; border-color: #34a853; background: #e6f4ea; display: none;">
+                    <div class="panel-title" style="color: #137333; border-bottom-color: rgba(52, 168, 83, 0.3);">
+                        <span>💡 AI RECOMMENDATION</span>
+                        <span class="sub">AIおすすめ診断</span>
+                    </div>
+                    <div style="font-size: 0.85rem; color: #137333; font-weight: bold; margin-bottom: 6px;"
+                        id="aiRecommendTitle">おすすめ: --</div>
+                    <div style="font-size: 0.75rem; color: #137333; line-height: 1.5;" id="aiRecommendReason">
+                        出発地と目的地を設定すると、最適な移動手段と理由を表示します。</div>
+                </div>
+
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>CONGESTION PREDICTION</span>
+                        <span class="sub">混雑予想ロジック</span>
+                    </div>
+                    <div class="level-guide" style="margin-bottom: 12px;">
+                        <div class="level-item">
+                            <div class="color-dot normal-dot"></div>
+                            <span>スムーズ (Normal) - 待ち時間: 0分</span>
+                        </div>
+                        <div class="level-item">
+                            <div class="color-dot congested-dot"></div>
+                            <span>注意 (Congested) - 待ち時間: +5分</span>
+                        </div>
+                        <div class="level-item">
+                            <div class="color-dot jam-dot"></div>
+                            <span>渋滞 (TrafficJam) - 待ち時間: +15分</span>
+                        </div>
+                    </div>
+                    <div
+                        style="font-size: 0.75rem; color: #8b949e; line-height: 1.4; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px;">
+                        予想所要時間 ＝ (距離 ÷ 平均速度) ＋ 混雑待ち時間
+                    </div>
+                </div>
+
+                <button class="action-btn" onclick="startNavigation()">案内を開始する</button>
+                <button class="action-btn danger-btn" style="margin-top: 10px;" onclick="cancelToTop()">キャンセル</button>
+            </div>
+
+            <!-- Screen 3: Navigation HUD Screen -->
+            <div id="screen-navigation" class="screen-container">
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>GUIDE DETAILS</span>
+                        <span class="sub">最速ルート詳細情報</span>
+                    </div>
+                    <div class="route-info">
+                        <div class="info-row">
+                            <span>総距離 (DISTANCE)</span>
+                            <span class="val" id="navDistance">0.0 km</span>
+                        </div>
+                        <div class="info-row">
+                            <span>予想所要時間 (EST. TIME)</span>
+                            <span class="val" id="navTime">0 分</span>
+                        </div>
+                        <div class="info-row">
+                            <span>ルート全体の混雑度</span>
+                            <span class="val" id="navStatus" style="color: var(--accent-green);">スムーズ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>AI NAVIGATOR</span>
+                        <span class="sub">AI音声ナビ</span>
+                    </div>
+                    <div class="nav-instruction" id="navGuidanceText">
+                        ナビゲーションを準備中です...
+                    </div>
+                </div>
+
+                <div class="panel-section" style="margin-bottom: 20px;">
+                    <div class="panel-title">
+                        <span>GPS SPEED SIMULATOR</span>
+                        <span class="sub">速度シミュレーター</span>
+                    </div>
+                    <div class="simulator-controls">
+                        <div class="slider-group">
+                            <label>
+                                <span>設定中の模擬速度</span>
+                                <span id="speedValText">5.0 km/h</span>
+                            </label>
+                            <input type="range" id="speedSlider" min="0" max="60" value="5"
+                                oninput="updateSimulatedSpeed(this.value)">
+                        </div>
+                    </div>
+                </div>
+
+                <button class="action-btn danger-btn" onclick="stopNavigation()">案内を終了する</button>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Sound Effects (Web Audio API)
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+        function playSoundEffect(type) {
+            initAudio();
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'start') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(554, audioCtx.currentTime + 0.15);
+                osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            } else if (type === 'end') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(659, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(554, audioCtx.currentTime + 0.15);
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.6);
+            }
+        }
+
+        // Setup Web Speech Synthesis for robotic voice navigation
+        const synth = window.speechSynthesis;
+        let isSpeaking = false;
+        let voiceActive = true;
+
+        function speakText(text) {
+            if (!voiceActive || !synth) return;
+            synth.cancel(); // Stop current speech
+
+            const utterance = new SpeechSynthesisUtterance(text);
+
+            const voices = synth.getVoices();
+            const jaVoice = voices.find(v => v.lang.startsWith('ja'));
+            if (jaVoice) {
+                utterance.voice = jaVoice;
+            }
+
+            utterance.rate = 1.0; // Steady robot pace
+            utterance.pitch = 0.6; // Deeper robot sound
+
+            const indicator = document.getElementById('voiceIndicator');
+            const stateText = document.getElementById('voiceStateText');
+
+            utterance.onstart = () => {
+                indicator.classList.add('speaking');
+                stateText.textContent = "AI音声: 発話中";
+            };
+
+            utterance.onend = () => {
+                indicator.classList.remove('speaking');
+                stateText.textContent = "AI音声: 待機中";
+            };
+
+            utterance.onerror = () => {
+                indicator.classList.remove('speaking');
+                stateText.textContent = "AI音声: エラー";
+            };
+
+            synth.speak(utterance);
+        }
+
+        // Test Voice Command
+        function testVoice() {
+            speakText("スマートトラフィックAIの音声案内システムは、現在正常に稼働しています。");
+        }
+
+        // Ensure voices are loaded
+        if (synth && synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = () => { };
+        }
+
+        // Define Points on Map (Okinawa Naha City theme)
+        const MAP_NODES_NAHA = {
+            naha_airport: { name: "那覇空港駅 (ゆいレール)", x: 80, y: 380, type: "monorail" },
+            asahibashi: { name: "旭橋駅 (ゆいレール)", x: 150, y: 330, type: "monorail" },
+            kencho_mae: { name: "県庁前駅 (ゆいレール)", x: 220, y: 280, type: "monorail" },
+            matsuyama_park: { name: "松山公園 (公園)", x: 220, y: 180, type: "park" },
+            tomari_port: { name: "とまりん (那覇港泊ふ頭)", x: 200, y: 120, type: "shopping" },
+            kokusai_dori: { name: "国際通り (観光地)", x: 280, y: 220, type: "park" },
+            kainan_es: { name: "開南小学校", x: 320, y: 340, type: "school" },
+            makishi_station: { name: "牧志駅 (ゆいレール)", x: 380, y: 160, type: "monorail" },
+            museum: { name: "沖縄県立博物館・美術館", x: 290, y: 90, type: "office" },
+            main_place: { name: "那覇メインプレイス (商業施設)", x: 350, y: 70, type: "shopping" },
+            omoromachi: { name: "おもろまち駅 (ゆいレール)", x: 420, y: 90, type: "monorail" },
+            dfs_galleria: { name: "Tギャラリア沖縄 (免税店)", x: 450, y: 110, type: "shopping" },
+            josei_es: { name: "城西小学校", x: 480, y: 180, type: "school" },
+            shuri_castle: { name: "首里城公園 (観光地)", x: 520, y: 100, type: "office" },
+            shuri_station: { name: "首里駅 (ゆいレール)", x: 560, y: 160, type: "monorail" }
+        };
+
+        // Roads/Routes network (Pathways)
+        const MAP_EDGES_NAHA = [
+            { from: 'naha_airport', to: 'asahibashi', distance: 3.5, speedLimits: { walk: 4, car: 40, monorail: 50 } },
+            { from: 'asahibashi', to: 'kencho_mae', distance: 1.2, speedLimits: { walk: 4, car: 30, monorail: 45 } },
+            { from: 'kencho_mae', to: 'kokusai_dori', distance: 0.9, speedLimits: { walk: 4, car: 20, monorail: 0 } },
+            { from: 'kencho_mae', to: 'matsuyama_park', distance: 0.8, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'matsuyama_park', to: 'tomari_port', distance: 0.9, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'matsuyama_park', to: 'kokusai_dori', distance: 0.8, speedLimits: { walk: 4, car: 20, monorail: 0 } },
+            { from: 'kokusai_dori', to: 'kainan_es', distance: 0.7, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'kokusai_dori', to: 'makishi_station', distance: 1.1, speedLimits: { walk: 4, car: 20, monorail: 40 } },
+            { from: 'tomari_port', to: 'museum', distance: 1.0, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'tomari_port', to: 'makishi_station', distance: 2.1, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'tomari_port', to: 'main_place', distance: 1.2, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'museum', to: 'main_place', distance: 0.6, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'main_place', to: 'makishi_station', distance: 1.0, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'main_place', to: 'omoromachi', distance: 0.7, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'makishi_station', to: 'omoromachi', distance: 1.2, speedLimits: { walk: 4, car: 35, monorail: 45 } },
+            { from: 'makishi_station', to: 'josei_es', distance: 2.8, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'omoromachi', to: 'dfs_galleria', distance: 0.5, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'omoromachi', to: 'shuri_station', distance: 3.4, speedLimits: { walk: 4, car: 35, monorail: 50 } },
+            { from: 'dfs_galleria', to: 'shuri_station', distance: 2.8, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'josei_es', to: 'shuri_castle', distance: 0.8, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'kainan_es', to: 'josei_es', distance: 3.2, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'shuri_station', to: 'josei_es', distance: 1.0, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'shuri_station', to: 'shuri_castle', distance: 1.2, speedLimits: { walk: 4, car: 30, monorail: 0 } }
+        ];
+
+        // Define Points on Map (Okinawa Island Area theme)
+        const MAP_NODES_OKINAWA = {
+            naha_city: { name: "那覇市 (南部・県庁)", x: 120, y: 380, type: "office" },
+            naha_ic: { name: "那覇IC (高速入口)", x: 185, y: 350, type: "highway_ic" },
+            ashibinaa: { name: "沖縄アウトレットモールあしびなー", x: 110, y: 400, type: "shopping" },
+            shurijo_okinawa: { name: "首里城公園 (世界遺産)", x: 150, y: 370, type: "park" },
+            san_a_parco: { name: "サンエー浦添西海岸 PARCO CITY", x: 160, y: 350, type: "shopping" },
+            chatan_town: { name: "北谷町 (アメリカンビレッジ)", x: 180, y: 310, type: "shopping" },
+            aeon_rycom: { name: "イオンモール沖縄ライカム", x: 230, y: 320, type: "shopping" },
+            okinawa_minami_ic: { name: "沖縄南IC (高速)", x: 225, y: 305, type: "highway_ic" },
+            okinawa_zoo: { name: "沖縄こどもの国 (動物園・体験)", x: 240, y: 300, type: "park" },
+            okinawa_city: { name: "沖縄市 (コザ)", x: 220, y: 290, type: "office" },
+            uruma_city: { name: "うるま市 (東部)", x: 260, y: 270, type: "shopping" },
+            yaka_ic: { name: "屋嘉IC (高速)", x: 298, y: 225, type: "highway_ic" },
+            bios_hill: { name: "ビオスの丘 (自然アスレチック)", x: 295, y: 230, type: "park" },
+            ryukyu_mura: { name: "琉球村 (伝統体験)", x: 250, y: 230, type: "park" },
+            onna_village: { name: "恩納村 (リゾート地)", x: 310, y: 200, type: "park" },
+            manzamo: { name: "万座毛 (絶景スポット)", x: 280, y: 200, type: "park" },
+            kyoda_ic: { name: "許田IC (高速出口)", x: 385, y: 145, type: "highway_ic" },
+            nago_city: { name: "名護市 (北部中心)", x: 400, y: 130, type: "office" },
+            pineapple_park: { name: "名護パイナップルパーク", x: 360, y: 120, type: "park" },
+            dino_park: { name: "DINO恐竜PARK やんばる亜熱帯の森", x: 330, y: 110, type: "park" },
+            motobu_aquarium: { name: "本部町 (美ら海水族館)", x: 340, y: 80, type: "park" },
+            kouri_island: { name: "古宇利島 (ハートロック)", x: 380, y: 70, type: "park" },
+            kunigami_yanbaru: { name: "国頭村 (やんばる森林)", x: 500, y: 60, type: "park" },
+            daisekirinzan: { name: "大石林山 (ヤンバル国立公園)", x: 510, y: 55, type: "park" }
+        };
+
+        const MAP_EDGES_OKINAWA = [
+            { from: 'naha_city', to: 'ashibinaa', distance: 6.5, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'naha_city', to: 'shurijo_okinawa', distance: 4.2, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'naha_city', to: 'san_a_parco', distance: 7.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'naha_city', to: 'naha_ic', distance: 3.5, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+
+            // Expressway (Okinawa Expressway: Naha IC -> Okinawa-Minami IC -> Yaka IC -> Kyoda IC)
+            { from: 'naha_ic', to: 'okinawa_minami_ic', distance: 18.0, speedLimits: { walk: 4, car: 80, monorail: 0 } },
+            { from: 'okinawa_minami_ic', to: 'yaka_ic', distance: 15.0, speedLimits: { walk: 4, car: 80, monorail: 0 } },
+            { from: 'yaka_ic', to: 'kyoda_ic', distance: 20.0, speedLimits: { walk: 4, car: 80, monorail: 0 } },
+
+            // local IC links
+            { from: 'okinawa_minami_ic', to: 'chatan_town', distance: 5.2, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'okinawa_minami_ic', to: 'okinawa_city', distance: 2.5, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'yaka_ic', to: 'onna_village', distance: 6.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'yaka_ic', to: 'uruma_city', distance: 8.5, speedLimits: { walk: 4, car: 45, monorail: 0 } },
+            { from: 'kyoda_ic', to: 'nago_city', distance: 2.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+
+            { from: 'san_a_parco', to: 'chatan_town', distance: 10.5, speedLimits: { walk: 4, car: 50, monorail: 0 } },
+            { from: 'chatan_town', to: 'aeon_rycom', distance: 4.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'aeon_rycom', to: 'okinawa_zoo', distance: 3.5, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'okinawa_zoo', to: 'okinawa_city', distance: 2.1, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'okinawa_city', to: 'uruma_city', distance: 6.2, speedLimits: { walk: 4, car: 45, monorail: 0 } },
+            { from: 'uruma_city', to: 'bios_hill', distance: 10.2, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'bios_hill', to: 'ryukyu_mura', distance: 6.0, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'chatan_town', to: 'ryukyu_mura', distance: 12.4, speedLimits: { walk: 4, car: 45, monorail: 0 } },
+            { from: 'ryukyu_mura', to: 'onna_village', distance: 8.4, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'onna_village', to: 'manzamo', distance: 4.5, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'manzamo', to: 'nago_city', distance: 21.0, speedLimits: { walk: 4, car: 50, monorail: 0 } },
+            { from: 'nago_city', to: 'pineapple_park', distance: 4.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'pineapple_park', to: 'dino_park', distance: 6.4, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'dino_park', to: 'motobu_aquarium', distance: 12.0, speedLimits: { walk: 4, car: 45, monorail: 0 } },
+            { from: 'nago_city', to: 'motobu_aquarium', distance: 18.0, speedLimits: { walk: 4, car: 50, monorail: 0 } },
+            { from: 'motobu_aquarium', to: 'kouri_island', distance: 19.5, speedLimits: { walk: 4, car: 50, monorail: 0 } },
+            { from: 'kouri_island', to: 'kunigami_yanbaru', distance: 28.0, speedLimits: { walk: 4, car: 60, monorail: 0 } },
+            { from: 'kunigami_yanbaru', to: 'daisekirinzan', distance: 9.8, speedLimits: { walk: 4, car: 45, monorail: 0 } }
+        ];
+
+        const MAP_NODES_OKINAWA_CITY = {
+            koza_music: { name: "コザミュージックタウン", x: 250, y: 250, type: "shopping" },
+            okinawa_city_hall: { name: "沖縄市役所", x: 320, y: 340, type: "office" },
+            koza_sports: { name: "コザ運動公園", x: 130, y: 180, type: "park" },
+            plaza_house: { name: "プラザハウスショッピングセンター", x: 180, y: 390, type: "shopping" },
+            awase_port: { name: "泡瀬漁港", x: 440, y: 360, type: "shopping" },
+            okinawa_zoo_local: { name: "沖縄こどもの国", x: 380, y: 160, type: "park" }
+        };
+
+        const MAP_EDGES_OKINAWA_CITY = [
+            { from: 'koza_music', to: 'okinawa_city_hall', distance: 1.5, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'koza_music', to: 'koza_sports', distance: 2.1, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'koza_music', to: 'plaza_house', distance: 2.5, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'koza_music', to: 'okinawa_zoo_local', distance: 1.8, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'okinawa_city_hall', to: 'awase_port', distance: 3.2, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'plaza_house', to: 'okinawa_city_hall', distance: 2.2, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'koza_sports', to: 'plaza_house', distance: 3.0, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'okinawa_zoo_local', to: 'awase_port', distance: 4.5, speedLimits: { walk: 4, car: 40, monorail: 0 } }
+        ];
+
+        const MAP_NODES_NAGO = {
+            nago_city_hall: { name: "名護市役所", x: 260, y: 240, type: "office" },
+            forest_park: { name: "21世紀の森公園", x: 100, y: 180, type: "park" },
+            nago_port: { name: "名護漁港", x: 130, y: 310, type: "shopping" },
+            nago_castle: { name: "名護城公園", x: 420, y: 190, type: "park" },
+            pineapple_local: { name: "名護パイナップルパーク", x: 300, y: 90, type: "park" },
+            neo_park: { name: "ネオパークオキナワ", x: 380, y: 70, type: "park" }
+        };
+
+        const MAP_EDGES_NAGO = [
+            { from: 'nago_city_hall', to: 'forest_park', distance: 1.8, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'nago_city_hall', to: 'nago_port', distance: 1.2, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'nago_city_hall', to: 'nago_castle', distance: 2.0, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'nago_city_hall', to: 'pineapple_local', distance: 4.5, speedLimits: { walk: 4, car: 45, monorail: 0 } },
+            { from: 'forest_park', to: 'pineapple_local', distance: 5.2, speedLimits: { walk: 4, car: 45, monorail: 0 } },
+            { from: 'pineapple_local', to: 'neo_park', distance: 2.8, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'nago_castle', to: 'neo_park', distance: 3.5, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'nago_port', to: 'nago_castle', distance: 2.4, speedLimits: { walk: 4, car: 30, monorail: 0 } }
+        ];
+
+        const MAP_NODES_GINOWAN = {
+            ginowan_marina: { name: "宜野湾港マリーナ", x: 90, y: 160, type: "park" },
+            convention_center: { name: "沖縄コンベンションセンター", x: 130, y: 220, type: "office" },
+            tropical_beach: { name: "トロピカルビーチ", x: 70, y: 280, type: "park" },
+            ginowan_city_hall: { name: "宜野湾市役所", x: 310, y: 170, type: "office" },
+            futenma_shrine: { name: "普天満宮", x: 440, y: 150, type: "park" },
+            ginowan_sports_park: { name: "宜野湾市立体育館", x: 260, y: 310, type: "park" },
+            kakazu_ridge: { name: "嘉数高台公園", x: 210, y: 390, type: "park" }
+        };
+
+        const MAP_EDGES_GINOWAN = [
+            { from: 'ginowan_marina', to: 'convention_center', distance: 0.8, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'convention_center', to: 'tropical_beach', distance: 0.6, speedLimits: { walk: 4, car: 20, monorail: 0 } },
+            { from: 'convention_center', to: 'ginowan_city_hall', distance: 2.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'ginowan_city_hall', to: 'futenma_shrine', distance: 1.8, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'ginowan_city_hall', to: 'ginowan_sports_park', distance: 1.5, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'ginowan_sports_park', to: 'kakazu_ridge', distance: 2.2, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'convention_center', to: 'kakazu_ridge', distance: 3.5, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'futenma_shrine', to: 'ginowan_sports_park', distance: 2.9, speedLimits: { walk: 4, car: 30, monorail: 0 } }
+        ];
+
+        const MAP_NODES_URASOE = {
+            parco_city: { name: "サンエー浦添西海岸 PARCO CITY", x: 70, y: 190, type: "shopping" },
+            makiminato: { name: "牧港", x: 160, y: 110, type: "shopping" },
+            urasoe_city_hall: { name: "浦添市役所", x: 290, y: 250, type: "office" },
+            urasoe_gusuku: { name: "浦添城跡", x: 410, y: 180, type: "park" },
+            tedako_hall: { name: "てだこホール", x: 270, y: 310, type: "office" },
+            iso_park: { name: "伊祖公園", x: 220, y: 150, type: "park" },
+            urasoe_museum: { name: "浦添市美術館", x: 330, y: 340, type: "office" }
+        };
+
+        const MAP_EDGES_URASOE = [
+            { from: 'parco_city', to: 'makiminato', distance: 2.5, speedLimits: { walk: 4, car: 50, monorail: 0 } },
+            { from: 'parco_city', to: 'iso_park', distance: 2.8, speedLimits: { walk: 4, car: 40, monorail: 0 } },
+            { from: 'makiminato', to: 'iso_park', distance: 1.2, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'iso_park', to: 'urasoe_city_hall', distance: 1.9, speedLimits: { walk: 4, car: 35, monorail: 0 } },
+            { from: 'urasoe_city_hall', to: 'urasoe_gusuku', distance: 1.8, speedLimits: { walk: 4, car: 30, monorail: 0 } },
+            { from: 'urasoe_city_hall', to: 'tedako_hall', distance: 0.7, speedLimits: { walk: 4, car: 20, monorail: 0 } },
+            { from: 'tedako_hall', to: 'urasoe_museum', distance: 0.9, speedLimits: { walk: 4, car: 25, monorail: 0 } },
+            { from: 'urasoe_gusuku', to: 'urasoe_museum', distance: 2.4, speedLimits: { walk: 4, car: 30, monorail: 0 } }
+        ];
+
+        // Active area pointers
+        let MAP_NODES = MAP_NODES_NAHA;
+        let MAP_EDGES = MAP_EDGES_NAHA;
+        let currentArea = 'naha';
+
+        // Active States
+        let currentMode = 'walk'; // walk, car, monorail
+        let gpsSpeed = 4.2; // default walking speed in km/h
+        let currentStart = 'naha_airport';
+        let currentEnd = 'shuri_castle';
+        let isNavigating = false;
+        let navProgress = 0; // 0 to 1 along path
+        let activePath = []; // sequence of edge structures
+        let currentCongestionState = 'Normal';
+        let lastAnnouncedSegment = -1;
+        let hasAnnouncedNearGoal = false;
+
+        // Map Control States (Zoom, Pan, Layers)
+        let mapScale = 1.0;
+        let mapPanX = 0;
+        let mapPanY = 0;
+        let isDragging = false;
+        let startDragX = 0;
+        let startDragY = 0;
+        let currentLayer = 'map'; // 'map' or 'sat'
+        let showTraffic = true;
+
+        // Setup Map Canvas
+        const canvas = document.getElementById('mapCanvas');
+        const ctx = canvas.getContext('2d');
+        const mapContainer = document.getElementById('mapContainer');
+
+        function resizeCanvas() {
+            canvas.width = mapContainer.clientWidth;
+            canvas.height = mapContainer.clientHeight;
+            drawMap();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Zoom Functions
+        function zoomIn() {
+            mapScale = Math.min(mapScale * 1.25, 4.0);
+            drawMap();
+        }
+
+        function zoomOut() {
+            mapScale = Math.max(mapScale / 1.25, 0.4);
+            drawMap();
+        }
+
+        // Layer Controls
+        function toggleLayer(layerType) {
+            currentLayer = layerType;
+            document.getElementById('layer-map').classList.toggle('active', layerType === 'map');
+            document.getElementById('layer-sat').classList.toggle('active', layerType === 'sat');
+            drawMap();
+        }
+
+        function toggleTraffic() {
+            showTraffic = !showTraffic;
+            document.getElementById('layer-traffic').classList.toggle('active', showTraffic);
+            drawMap();
+        }
+
+        // Mouse Drag / Touch Drag event handlers for Panning
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            canvas.style.cursor = 'grabbing';
+            startDragX = e.clientX - mapPanX;
+            startDragY = e.clientY - mapPanY;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                mapPanX = e.clientX - startDragX;
+                mapPanY = e.clientY - startDragY;
+                drawMap();
+            }
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            canvas.style.cursor = 'grab';
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isDragging = false;
+            canvas.style.cursor = 'grab';
+        });
+
+        // Wheel Zoom event handler
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const zoomFactor = 1.1;
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            // Zoom centered on mouse cursor
+            const beforeZoomX = (mouseX - mapPanX) / mapScale;
+            const beforeZoomY = (mouseY - mapPanY) / mapScale;
+
+            if (e.deltaY < 0) {
+                mapScale = Math.min(mapScale * zoomFactor, 4.0);
+            } else {
+                mapScale = Math.max(mapScale / zoomFactor, 0.4);
+            }
+
+            mapPanX = mouseX - beforeZoomX * mapScale;
+            mapPanY = mouseY - beforeZoomY * mapScale;
+
+            drawMap();
+        }, { passive: false });
+
+        // Simulation parameters
+        let animationFrameId;
+        let lastTime = 0;
+        let particleOffset = 0;
+
+        // Populate Destination Form dropdowns
+        function initSelectors() {
+            const startSelect = document.getElementById('selectStart');
+            const endSelect = document.getElementById('selectEnd');
+
+            startSelect.innerHTML = '';
+            endSelect.innerHTML = '';
+
+            for (let key in MAP_NODES) {
+                let optStart = document.createElement('option');
+                optStart.value = key;
+                optStart.textContent = MAP_NODES[key].name;
+                if (key === currentStart) optStart.selected = true;
+                startSelect.appendChild(optStart);
+
+                let optEnd = document.createElement('option');
+                optEnd.value = key;
+                optEnd.textContent = MAP_NODES[key].name;
+                if (key === currentEnd) optEnd.selected = true;
+                endSelect.appendChild(optEnd);
+            }
+        }
+
+        // Change mode
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${mode}`).classList.add('active');
+
+            // Adjust default GPS speed matching the mode
+            if (mode === 'walk') {
+                gpsSpeed = 4.5;
+                document.getElementById('speedSlider').value = 5;
+            } else if (mode === 'car') {
+                gpsSpeed = 35;
+                document.getElementById('speedSlider').value = 35;
+            } else if (mode === 'bus') {
+                gpsSpeed = 25;
+                document.getElementById('speedSlider').value = 25;
+            } else if (mode === 'monorail') {
+                gpsSpeed = 50;
+                document.getElementById('speedSlider').value = 50;
+            }
+            updateSimulatedSpeed(gpsSpeed);
+
+            // Trigger re-calculation
+            if (isNavigating) {
+                calculateActivePath();
+            } else {
+                calculateRoutePreview();
+            }
+
+            drawMap();
+        }
+
+        function updateSimulatedSpeed(val) {
+            gpsSpeed = parseFloat(val);
+            const textElement = document.getElementById('speedValText');
+            if (textElement) textElement.textContent = gpsSpeed.toFixed(1) + " km/h";
+
+            const gpsSpeedVal = document.getElementById('gpsSpeedVal');
+            if (gpsSpeedVal) gpsSpeedVal.textContent = gpsSpeed.toFixed(1) + " km/h";
+        }
+
+        // Get congestion delay & label depending on edge & mode
+        function getCongestion(edge, mode) {
+            if (mode === 'monorail' && edge.speedLimits.monorail === 0) {
+                return { level: 'TrafficJam', delay: 999, color: 'var(--accent-red)' }; // Unsupported route
+            }
+
+            let hash = (edge.from.charCodeAt(0) + edge.to.charCodeAt(0)) % 3;
+            if (hash === 1) {
+                return { level: 'Congested', delay: 5, color: 'var(--accent-yellow)', text: '混雑気味' };
+            } else if (hash === 2 && (mode === 'car' || mode === 'bus')) {
+                return { level: 'TrafficJam', delay: 15, color: 'var(--accent-red)', text: '渋滞中' };
+            }
+            return { level: 'Normal', delay: 0, color: 'var(--accent-green)', text: 'スムーズ' };
+        }
+
+        // Find path
+        function findShortestRoute(start, end, mode) {
+            let queue = [[start]];
+            let visited = new Set();
+            let paths = [];
+
+            while (queue.length > 0) {
+                let path = queue.shift();
+                let node = path[path.length - 1];
+
+                if (node === end) {
+                    paths.push(path);
+                    continue;
+                }
+
+                if (!visited.has(node)) {
+                    visited.add(node);
+                    for (let edge of MAP_EDGES) {
+                        if (mode === 'monorail' && edge.speedLimits.monorail === 0) continue;
+
+                        if (edge.from === node && !path.includes(edge.to)) {
+                            queue.push([...path, edge.to]);
+                        } else if (edge.to === node && !path.includes(edge.from)) {
+                            queue.push([...path, edge.from]);
+                        }
+                    }
+                }
+            }
+
+            if (paths.length === 0) return null;
+
+            let bestPath = null;
+            let bestTime = Infinity;
+            let bestDistance = 0;
+
+            for (let p of paths) {
+                let totalDist = 0;
+                let totalTime = 0;
+
+                for (let i = 0; i < p.length - 1; i++) {
+                    let fromNode = p[i];
+                    let toNode = p[i + 1];
+                    let edge = MAP_EDGES.find(e =>
+                        (e.from === fromNode && e.to === toNode) ||
+                        (e.from === toNode && e.to === fromNode)
+                    );
+
+                    if (edge) {
+                        totalDist += edge.distance;
+                        let avgSpeed = edge.speedLimits[mode];
+                        if (mode === 'bus') {
+                            avgSpeed = edge.speedLimits.car ? edge.speedLimits.car * 0.8 : 30;
+                        }
+                        if (!avgSpeed) avgSpeed = 10;
+                        let congestion = getCongestion(edge, mode);
+                        let edgeTime = (edge.distance / avgSpeed) * 60 + congestion.delay;
+                        totalTime += edgeTime;
+                    }
+                }
+
+                if (totalTime < bestTime) {
+                    bestTime = totalTime;
+                    bestPath = p;
+                    bestDistance = totalDist;
+                }
+            }
+
+            return { nodes: bestPath, time: bestTime, distance: bestDistance };
+        }
+
+        // Screen switching
+        function goToDestinationInput() {
+            document.getElementById('screen-top').classList.remove('active');
+            document.getElementById('screen-input').classList.add('active');
+            calculateRoutePreview();
+        }
+
+        function cancelToTop() {
+            document.getElementById('screen-input').classList.remove('active');
+            document.getElementById('screen-top').classList.add('active');
+            activePath = [];
+            drawMap();
+        }
+
+        function calculateRoutePreview() {
+            currentStart = document.getElementById('selectStart').value;
+            currentEnd = document.getElementById('selectEnd').value;
+
+            if (currentStart === currentEnd) {
+                activePath = [];
+                updateAIRecommendation(null);
+                drawMap();
+                return;
+            }
+
+            let result = findShortestRoute(currentStart, currentEnd, currentMode);
+            if (result) {
+                activePath = result.nodes;
+                updateAIRecommendation(result);
+            } else {
+                activePath = [];
+                updateAIRecommendation(null);
+            }
+            recenterMap();
+        }
+
+        function startNavigation() {
+            currentStart = document.getElementById('selectStart').value;
+            currentEnd = document.getElementById('selectEnd').value;
+
+            if (currentStart === currentEnd) {
+                alert("現在地と目的地は異なる場所を設定してください。");
+                return;
+            }
+
+            let route = findShortestRoute(currentStart, currentEnd, currentMode);
+            if (!route) {
+                speakText("指定された移動手段では、目的地までのルートが見つかりませんでした。別の手段をお試しください。");
+                alert("選択された手段でルートが見つかりません。");
+                return;
+            }
+
+            activePath = route.nodes;
+            isNavigating = true;
+            navProgress = 0;
+            playSoundEffect('start');
+            lastAnnouncedSegment = 0; // The start navigation summary will speak segment 0 direction
+            hasAnnouncedNearGoal = false;
+            recenterMap();
+
+            document.getElementById('screen-input').classList.remove('active');
+            document.getElementById('screen-navigation').classList.add('active');
+
+            // Format UI details
+            document.getElementById('navDistance').textContent = route.distance.toFixed(1) + " km";
+            document.getElementById('navTime').textContent = formatDuration(route.time);
+
+            // Overall route status detection
+            let worstCongestion = 'Normal';
+            let guideText = "";
+
+            for (let i = 0; i < activePath.length - 1; i++) {
+                let edge = MAP_EDGES.find(e =>
+                    (e.from === activePath[i] && e.to === activePath[i + 1]) ||
+                    (e.from === activePath[i + 1] && e.to === activePath[i])
+                );
+                let cg = getCongestion(edge, currentMode);
+                if (cg.level === 'TrafficJam') worstCongestion = 'TrafficJam';
+                else if (cg.level === 'Congested' && worstCongestion !== 'TrafficJam') worstCongestion = 'Congested';
+            }
+
+            let aiRec = updateAIRecommendation(route);
+            let aiRecText = "";
+            if (aiRec) {
+                aiRecText = `AIおすすめの移動手段は、${aiRec.modeText.replace(/🚶|🚗|🚝|🚌/g, '')}です。理由は、${aiRec.reasonText}。`;
+            }
+
+            currentCongestionState = worstCongestion;
+            const statusEl = document.getElementById('navStatus');
+            const levelValEl = document.getElementById('congestionLevelVal');
+
+            let nextStationName = MAP_NODES[activePath[1]].name;
+            if (worstCongestion === 'TrafficJam') {
+                statusEl.textContent = "大渋滞";
+                statusEl.style.color = "var(--accent-red)";
+                if (levelValEl) levelValEl.textContent = "渋滞中";
+                guideText = `${aiRecText} ${MAP_NODES[currentStart].name}を出発し、${MAP_NODES[currentEnd].name}へ向かいます。ルート上に激しい渋滞があるため、回避ルートでご案内します。次は${nextStationName}方面へ進みます。`;
+            } else if (worstCongestion === 'Congested') {
+                statusEl.textContent = "混雑気味";
+                statusEl.style.color = "var(--accent-yellow)";
+                if (levelValEl) levelValEl.textContent = "混雑気味";
+                guideText = `${aiRecText} ${MAP_NODES[currentStart].name}を出発し、${MAP_NODES[currentEnd].name}へ向かいます。ルート上に一部混雑があります。次は${nextStationName}方面へ進みます。`;
+            } else {
+                statusEl.textContent = "快適";
+                statusEl.style.color = "var(--accent-green)";
+                if (levelValEl) levelValEl.textContent = "快適";
+                guideText = `${aiRecText} ${MAP_NODES[currentStart].name}を出発し、${MAP_NODES[currentEnd].name}へ向かいます。ルートは非常にスムーズです。次は${nextStationName}方面へ進みます。`;
+            }
+
+            document.getElementById('navGuidanceText').innerHTML = `<strong>AIナビゲーター案内:</strong><br>${guideText}`;
+            speakText(guideText);
+        }
+
+        function stopNavigation() {
+            isNavigating = false;
+            navProgress = 0;
+            lastAnnouncedSegment = -1;
+            hasAnnouncedNearGoal = false;
+            document.getElementById('screen-navigation').classList.remove('active');
+            document.getElementById('screen-top').classList.add('active');
+
+            speakText("目的地案内を終了しました。スマートトラフィックシステムを待機状態に戻します。");
+            playSoundEffect('end');
+            activePath = [];
+            drawMap();
+        }
+
+        function changeMapArea(area) {
+            currentArea = area;
+            if (area === 'naha') {
+                MAP_NODES = MAP_NODES_NAHA;
+                MAP_EDGES = MAP_EDGES_NAHA;
+                currentStart = 'naha_airport';
+                currentEnd = 'shuri_castle';
+            } else if (area === 'urasoe') {
+                MAP_NODES = MAP_NODES_URASOE;
+                MAP_EDGES = MAP_EDGES_URASOE;
+                currentStart = 'parco_city';
+                currentEnd = 'urasoe_museum';
+            } else if (area === 'ginowan') {
+                MAP_NODES = MAP_NODES_GINOWAN;
+                MAP_EDGES = MAP_EDGES_GINOWAN;
+                currentStart = 'ginowan_marina';
+                currentEnd = 'futenma_shrine';
+            } else if (area === 'okinawa_city_area') {
+                MAP_NODES = MAP_NODES_OKINAWA_CITY;
+                MAP_EDGES = MAP_EDGES_OKINAWA_CITY;
+                currentStart = 'koza_music';
+                currentEnd = 'awase_port';
+            } else if (area === 'nago') {
+                MAP_NODES = MAP_NODES_NAGO;
+                MAP_EDGES = MAP_EDGES_NAGO;
+                currentStart = 'forest_park';
+                currentEnd = 'nago_castle';
+            } else {
+                MAP_NODES = MAP_NODES_OKINAWA;
+                MAP_EDGES = MAP_EDGES_OKINAWA;
+                currentStart = 'naha_city';
+                currentEnd = 'motobu_aquarium';
+            }
+
+            // Cancel current navigation if running
+            if (isNavigating) {
+                stopNavigation();
+            } else {
+                activePath = [];
+            }
+
+            initSelectors();
+
+            // Reset map zoom & pan and draw
+            mapScale = 1.0;
+            mapPanX = 0;
+            mapPanY = 0;
+
+            recenterMap();
+        }
+
+        function formatDuration(minutes) {
+            let mins = Math.round(minutes);
+            if (mins >= 60) {
+                let hrs = Math.floor(mins / 60);
+                let remainingMins = mins % 60;
+                return remainingMins > 0 ? `${hrs}時間${remainingMins}分` : `${hrs}時間`;
+            }
+            return `${mins}分`;
+        }
+
+        function updateAIRecommendation(route) {
+            const panel = document.getElementById('aiRecommendPanel');
+            const title = document.getElementById('aiRecommendTitle');
+            const reason = document.getElementById('aiRecommendReason');
+
+            if (!route || currentStart === currentEnd) {
+                panel.style.display = 'none';
+                return null;
+            }
+
+            panel.style.display = 'block';
+
+            let modeText = "";
+            let reasonText = "";
+            let distance = route.distance;
+
+            // Check if rail is possible for this route
+            let railRoute = findShortestRoute(currentStart, currentEnd, 'monorail');
+
+            if (distance < 1.5) {
+                modeText = "🚶 徒歩 (WALK) が一番おすすめ";
+                reasonText = `距離が ${distance.toFixed(1)} km と非常に近いため、徒歩での移動が最適です。混雑や渋滞の影響を受けず健康的で、環境にも優しい手段です。消費カロリーは約 ${Math.round(distance * 60)} キロカロリー です。`;
+            } else if (railRoute && railRoute.distance > 0) {
+                modeText = "🚝 モノレール (RAIL) が一番おすすめ";
+                reasonText = `ゆいレール路線沿いのため、モノレール移動が最適です。道路渋滞の影響を完全に回避でき、${formatDuration(railRoute.time)}で正確に到着できます。`;
+            } else if (currentMode === 'bus') {
+                modeText = "🚌 バス (BUS) がおすすめ";
+                reasonText = `路線バスを利用することで、ご自身で運転せずに快適に移動できます。`;
+            } else {
+                modeText = "🚗 自動車 (CAR) が一番おすすめ";
+                // Check if highway is used (higher speed limits on expressway)
+                let hasHighway = false;
+                for (let i = 0; i < route.nodes.length - 1; i++) {
+                    let edge = MAP_EDGES.find(e =>
+                        (e.from === route.nodes[i] && e.to === route.nodes[i + 1]) ||
+                        (e.from === route.nodes[i + 1] && e.to === route.nodes[i])
+                    );
+                    if (edge && edge.speedLimits.car >= 80) hasHighway = true;
+                }
+
+                if (hasHighway) {
+                    reasonText = `移動距離が ${distance.toFixed(1)} km と離れているため、自動車移動が最適です。高速道路を経由するルートのため、移動時間を大幅に短縮し快適に進むことができます。`;
+                } else {
+                    reasonText = `目的地まで ${distance.toFixed(1)} km 離れているため、自動車移動が最もスムーズです。エアコンの効いた車内で、熱中症を避けて安全に移動できます。`;
+                }
+            }
+
+            title.textContent = modeText;
+            reason.textContent = reasonText;
+
+            return { modeText, reasonText };
+        }
+
+        function drawCityBuildings(ctx, nodeX, nodeY) {
+            ctx.save();
+            ctx.fillStyle = currentLayer === 'map' ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.12)';
+            ctx.strokeStyle = currentLayer === 'map' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 0.5;
+
+            // Generate 5 buildings around the node based on seed
+            let seed = (Math.round(nodeX) * 17 + Math.round(nodeY) * 31) % 100;
+            for (let i = 0; i < 5; i++) {
+                // Determine offsets based on seed
+                let dx = ((seed + i * 23) % 40) - 20;
+                let dy = ((seed + i * 37) % 40) - 20;
+                let w = ((seed + i * 11) % 12) + 8;
+                let h = ((seed + i * 19) % 12) + 8;
+
+                // Avoid drawing building exactly on top of the node center (keep a gap)
+                if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+                    dx += 10;
+                    dy += 10;
+                }
+
+                ctx.fillRect(nodeX + dx - w / 2, nodeY + dy - h / 2, w, h);
+                ctx.strokeRect(nodeX + dx - w / 2, nodeY + dy - h / 2, w, h);
+            }
+            ctx.restore();
+        }
+
+        function recenterMap() {
+            let targetX, targetY;
+            if (isNavigating && activePath.length > 1) {
+                let segmentCount = activePath.length - 1;
+                let segmentIndex = Math.floor(navProgress * segmentCount);
+                if (segmentIndex >= segmentCount) segmentIndex = segmentCount - 1;
+                let segStart = MAP_NODES[activePath[segmentIndex]];
+                let segEnd = MAP_NODES[activePath[segmentIndex + 1]];
+                let localT = (navProgress * segmentCount) - segmentIndex;
+                targetX = segStart.x + (segEnd.x - segStart.x) * localT;
+                targetY = segStart.y + (segEnd.y - segStart.y) * localT;
+            } else {
+                targetX = MAP_NODES[currentStart].x;
+                targetY = MAP_NODES[currentStart].y;
+            }
+            mapScale = 1.25;
+            mapPanX = canvas.width / 2 - targetX * mapScale;
+            mapPanY = canvas.height / 2 - targetY * mapScale;
+            drawMap();
+        }
+
+        function calculateActivePath() {
+            let route = findShortestRoute(currentStart, currentEnd, currentMode);
+            if (route) {
+                activePath = route.nodes;
+                document.getElementById('navDistance').textContent = route.distance.toFixed(1) + " km";
+                document.getElementById('navTime').textContent = formatDuration(route.time);
+            }
+        }
+
+        // Draw HUD / Network elements
+        function drawGooglePin(color, x, y) {
+            ctx.save();
+            ctx.translate(x, y - 18);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-9, -9, -11, -20, 0, -26);
+            ctx.bezierCurveTo(11, -20, 9, -9, 0, 0);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // white inner circle
+            ctx.beginPath();
+            ctx.arc(0, -17, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Draw HUD / Network elements
+        function drawMap() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            // Apply scale and pan translation
+            ctx.translate(mapPanX, mapPanY);
+            ctx.scale(mapScale, mapScale);
+
+            if (currentArea !== 'okinawa') {
+                // Draw land background
+                ctx.fillStyle = currentLayer === 'map' ? '#f4f3f0' : '#2c4c38';
+                ctx.fillRect(-2000, -2000, 5000, 5000);
+
+                // Draw Sea
+                ctx.fillStyle = currentLayer === 'map' ? '#c4e3f9' : '#112a4d';
+                ctx.beginPath();
+                if (currentArea === 'naha') {
+                    ctx.moveTo(-1000, -1000);
+                    ctx.lineTo(150, -1000);
+                    ctx.quadraticCurveTo(120, 160, 180, 240); // curve near tomari
+                    ctx.quadraticCurveTo(100, 320, 80, 1000);  // down to airport
+                    ctx.lineTo(-1000, 1000);
+                } else if (currentArea === 'urasoe' || currentArea === 'ginowan') {
+                    // West coast (sea on the left)
+                    ctx.moveTo(-1000, -1000);
+                    ctx.lineTo(110, -1000);
+                    ctx.quadraticCurveTo(80, 200, 100, 320);
+                    ctx.quadraticCurveTo(60, 420, 40, 1000);
+                    ctx.lineTo(-1000, 1000);
+                } else if (currentArea === 'okinawa_city_area') {
+                    // East coast (sea on the right)
+                    ctx.moveTo(350, -1000);
+                    ctx.lineTo(1000, -1000);
+                    ctx.lineTo(1000, 1000);
+                    ctx.lineTo(390, 1000);
+                    ctx.quadraticCurveTo(340, 500, 420, 300);
+                    ctx.quadraticCurveTo(360, 100, 350, -1000);
+                } else if (currentArea === 'nago') {
+                    // West/Southwest Coast (Nago Bay)
+                    ctx.moveTo(-1000, -1000);
+                    ctx.lineTo(150, -1000);
+                    ctx.quadraticCurveTo(130, 150, 70, 250);
+                    ctx.quadraticCurveTo(180, 350, 220, 1000);
+                    ctx.lineTo(-1000, 1000);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                // Draw Parks / Local decorative features if applicable
+                ctx.fillStyle = currentLayer === 'map' ? '#d8f0d3' : '#1b3a24';
+                if (currentArea === 'naha') {
+                    // Shuri Castle park
+                    ctx.beginPath();
+                    ctx.arc(520, 120, 60, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Kokusai dori park
+                    ctx.beginPath();
+                    ctx.arc(280, 220, 40, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (currentArea === 'nago') {
+                    // 21st Century Forest park (near forest_park node x: 100, y: 180)
+                    ctx.beginPath();
+                    ctx.arc(100, 180, 45, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (currentArea === 'urasoe') {
+                    // Urasoe Park / Gusuku (near urasoe_gusuku x: 410, y: 180)
+                    ctx.beginPath();
+                    ctx.arc(410, 180, 50, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (currentArea === 'ginowan') {
+                    // Tropical Beach / Marina park (near tropical_beach x: 70, y: 280)
+                    ctx.beginPath();
+                    ctx.arc(70, 280, 40, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                // Okinawa area
+                // Draw Sea background
+                ctx.fillStyle = currentLayer === 'map' ? '#c4e3f9' : '#112a4d';
+                ctx.fillRect(-2000, -2000, 5000, 5000);
+
+                // Draw Okinawa Land shape
+                ctx.fillStyle = currentLayer === 'map' ? '#f4f3f0' : '#2c4c38';
+                ctx.beginPath();
+                // Cape Hedo (top-right tip)
+                ctx.moveTo(500, 50);
+                ctx.lineTo(510, 55);
+                ctx.lineTo(495, 75);
+                // Northeast coast going down-left (very detailed)
+                ctx.lineTo(460, 110);
+                ctx.lineTo(440, 130);
+                ctx.lineTo(405, 170);
+                ctx.lineTo(370, 205);
+                // Kin Bay (gold bay indentation)
+                ctx.lineTo(340, 220);
+                ctx.lineTo(300, 240);
+                ctx.lineTo(290, 260);
+                ctx.lineTo(315, 275);
+                // Katsuren Peninsula (points southeast)
+                ctx.lineTo(340, 305);
+                ctx.lineTo(355, 310); // tip
+                ctx.lineTo(345, 320);
+                ctx.lineTo(300, 300); // inner Nakagusuku bay
+                // Nakagusuku Bay (curve)
+                ctx.quadraticCurveTo(240, 340, 200, 380);
+                // Chinen Peninsula
+                ctx.lineTo(210, 410);
+                ctx.lineTo(195, 430); // tip
+                ctx.lineTo(170, 420);
+                // Southern hook (Itoman)
+                ctx.lineTo(120, 450);
+                ctx.lineTo(95, 475);  // southern tip
+                ctx.lineTo(85, 460);
+                ctx.lineTo(95, 430);
+                ctx.lineTo(110, 400); // Naha coast
+                // West Coast going up-right
+                ctx.lineTo(135, 370);
+                ctx.lineTo(155, 350); // Urasoe
+                ctx.lineTo(175, 325); // Chatan
+                // Yomitan Peninsula (hooks west)
+                ctx.lineTo(165, 300);
+                ctx.lineTo(150, 280); // Yomitan tip
+                ctx.lineTo(165, 260);
+                ctx.lineTo(215, 275); // base of Yomitan
+                ctx.lineTo(240, 255); // Ishikawa Isthmus (narrow!)
+                ctx.lineTo(270, 225); // Onna coast
+                ctx.lineTo(285, 185);
+                // Motobu Peninsula (bulbous head)
+                ctx.lineTo(275, 140);
+                ctx.lineTo(260, 110);
+                ctx.lineTo(270, 95);  // Motobu top tip
+                ctx.lineTo(305, 90);  // Churaumi coast
+                ctx.lineTo(345, 110); // Nago Bay start
+                ctx.lineTo(365, 130);
+                ctx.lineTo(385, 140); // Nago city coast
+                ctx.lineTo(415, 110); // Kunigami west coast
+                ctx.lineTo(450, 85);
+                ctx.closePath();
+                ctx.fill();
+
+                // Draw Iejima Island (peanut-like horizontal island to the left of Motobu)
+                ctx.beginPath();
+                ctx.ellipse(220, 95, 15, 7, Math.PI / 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw Kouri Island (small round island north of Motobu)
+                ctx.beginPath();
+                ctx.arc(365, 65, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw Kouri Bridge (simple thin line)
+                ctx.strokeStyle = currentLayer === 'map' ? '#bcc5cf' : '#4f5e6d';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(365, 71);
+                ctx.lineTo(360, 85);
+                ctx.stroke();
+
+                // Draw Yanbaru forests (green park area on the northern spine)
+                ctx.fillStyle = currentLayer === 'map' ? '#d8f0d3' : '#1b3a24';
+                ctx.beginPath();
+                ctx.ellipse(470, 85, 45, 25, Math.PI / 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Draw city buildings around each node
+            for (let key in MAP_NODES) {
+                let node = MAP_NODES[key];
+                drawCityBuildings(ctx, node.x, node.y);
+            }
+
+            // Render Connections (Edges) - ROAD BACKGROUND / OUTLINE
+            MAP_EDGES.forEach(edge => {
+                const fromNode = MAP_NODES[edge.from];
+                const toNode = MAP_NODES[edge.to];
+
+                ctx.beginPath();
+                ctx.moveTo(fromNode.x, fromNode.y);
+                ctx.lineTo(toNode.x, toNode.y);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (currentMode === 'monorail' && edge.speedLimits.monorail > 0) {
+                    ctx.strokeStyle = currentLayer === 'map' ? '#bcc5cf' : '#4f5e6d';
+                    ctx.lineWidth = 6;
+                    ctx.stroke();
+                } else {
+                    ctx.strokeStyle = currentLayer === 'map' ? '#dcdfe3' : '#3c4444';
+                    ctx.lineWidth = 10;
+                    ctx.stroke();
+                }
+            });
+
+            // Render Connections (Edges) - ROAD FILL / INNER STREET
+            MAP_EDGES.forEach(edge => {
+                const fromNode = MAP_NODES[edge.from];
+                const toNode = MAP_NODES[edge.to];
+
+                ctx.beginPath();
+                ctx.moveTo(fromNode.x, fromNode.y);
+                ctx.lineTo(toNode.x, toNode.y);
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                if (currentMode === 'monorail' && edge.speedLimits.monorail > 0) {
+                    ctx.setLineDash([5, 5]);
+                    ctx.strokeStyle = '#1a73e8';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else if (currentMode === 'bus') {
+                    ctx.setLineDash([10, 10]);
+                    ctx.strokeStyle = '#e37400';
+                    ctx.lineWidth = 4;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                } else {
+                    ctx.strokeStyle = currentLayer === 'map' ? '#ffffff' : '#525d5d';
+                    ctx.lineWidth = 6;
+                    ctx.stroke();
+                }
+            });
+
+            // Render Connections (Edges) - TRAFFIC LAYER
+            if (showTraffic) {
+                MAP_EDGES.forEach(edge => {
+                    if (currentMode === 'monorail' && edge.speedLimits.monorail > 0) return;
+
+                    const fromNode = MAP_NODES[edge.from];
+                    const toNode = MAP_NODES[edge.to];
+                    const cg = getCongestion(edge, currentMode);
+
+                    ctx.beginPath();
+                    ctx.moveTo(fromNode.x, fromNode.y);
+                    ctx.lineTo(toNode.x, toNode.y);
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+
+                    // Traffic line drawn in the center of the road
+                    ctx.strokeStyle = cg.level === 'TrafficJam' ? '#d93025' :
+                        cg.level === 'Congested' ? '#f9ab00' : '#188038';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                });
+            }
+
+            // Draw Nodes/Points
+            for (let key in MAP_NODES) {
+                const node = MAP_NODES[key];
+
+                // Draw normal transit or local places when they are not start/end points
+                if (key !== currentStart && key !== currentEnd) {
+                    if (node.type === 'highway_ic') {
+                        // draw rounded rectangle badge for highway IC
+                        ctx.fillStyle = '#188038';
+                        ctx.beginPath();
+                        ctx.roundRect(node.x - 6, node.y - 6, 12, 12, 3);
+                        ctx.fill();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
+
+                        if (node.type === 'monorail') {
+                            ctx.fillStyle = '#1a73e8';
+                        } else if (node.type === 'park') {
+                            ctx.fillStyle = '#188038';
+                        } else if (node.type === 'shopping' || node.type === 'school') {
+                            ctx.fillStyle = '#e37400';
+                        } else {
+                            ctx.fillStyle = '#7b1fa2';
+                        }
+                        ctx.fill();
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+
+            // Draw labels with collision resolving to avoid overlapping text
+            let placedLabelRects = [];
+            for (let key in MAP_NODES) {
+                const node = MAP_NODES[key];
+
+                ctx.font = 'bold 10px sans-serif';
+                let textWidth = ctx.measureText(node.name).width;
+                let textHeight = 12;
+
+                // Placements to try: [right-offset, top-offset, bottom-offset, left-offset]
+                let placements = [
+                    { x: node.x + 10, y: node.y + 4, align: 'left' },
+                    { x: node.x, y: node.y - 10, align: 'center' },
+                    { x: node.x, y: node.y + 16, align: 'center' },
+                    { x: node.x - textWidth - 10, y: node.y + 4, align: 'left' }
+                ];
+
+                let chosen = placements[0];
+                for (let placement of placements) {
+                    let rx = placement.align === 'center' ? placement.x - textWidth / 2 : placement.x;
+                    let ry = placement.y - textHeight;
+                    let rw = textWidth;
+                    let rh = textHeight;
+
+                    // Collision check
+                    let collision = false;
+                    for (let rect of placedLabelRects) {
+                        if (rx < rect.x + rect.w && rx + rw > rect.x &&
+                            ry < rect.y + rect.h && ry + rh > rect.y) {
+                            collision = true;
+                            break;
+                        }
+                    }
+                    if (!collision) {
+                        chosen = placement;
+                        break;
+                    }
+                }
+
+                // Store chosen bounding box
+                let rx = chosen.align === 'center' ? chosen.x - textWidth / 2 : chosen.x;
+                let ry = chosen.y - textHeight;
+                placedLabelRects.push({ x: rx, y: ry, w: textWidth, h: textHeight });
+
+                ctx.save();
+                ctx.textAlign = chosen.align;
+                ctx.fillStyle = currentLayer === 'map' ? '#202124' : '#ffffff';
+                ctx.strokeStyle = currentLayer === 'map' ? '#ffffff' : '#2c4c38';
+                ctx.lineWidth = 3;
+                ctx.lineJoin = 'round';
+                ctx.strokeText(node.name, chosen.x, chosen.y);
+                ctx.fillText(node.name, chosen.x, chosen.y);
+                ctx.restore();
+            }
+
+            // Highlight Active Router Path (Google Navigation style blue line)
+            if (activePath.length > 1) {
+                ctx.beginPath();
+                const startPt = MAP_NODES[activePath[0]];
+                ctx.moveTo(startPt.x, startPt.y);
+                for (let i = 1; i < activePath.length; i++) {
+                    const pt = MAP_NODES[activePath[i]];
+                    ctx.lineTo(pt.x, pt.y);
+                }
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                ctx.strokeStyle = 'rgba(26, 115, 232, 0.85)';
+                ctx.lineWidth = 8;
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Draw Animated dots representing traffic movement (only if traffic layer is enabled)
+            if (showTraffic) {
+                particleOffset += 0.5;
+                MAP_EDGES.forEach(edge => {
+                    const fromNode = MAP_NODES[edge.from];
+                    const toNode = MAP_NODES[edge.to];
+                    const cg = getCongestion(edge, currentMode);
+
+                    let dotColor = '#188038'; // green
+                    if (cg.level === 'Congested') dotColor = '#f9ab00';
+                    if (cg.level === 'TrafficJam') dotColor = '#d93025';
+
+                    // Draw moving traffic pulse
+                    const dx = toNode.x - fromNode.x;
+                    const dy = toNode.y - fromNode.y;
+                    const len = Math.sqrt(dx * dx + dy * dy);
+                    const steps = Math.floor(len / 45);
+
+                    for (let i = 0; i < steps; i++) {
+                        let t = ((i / steps) + (particleOffset / len)) % 1;
+                        let px = fromNode.x + dx * t;
+                        let py = fromNode.y + dy * t;
+
+                        ctx.beginPath();
+                        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+                        ctx.fillStyle = dotColor;
+                        ctx.fill();
+                    }
+                });
+            }
+
+
+
+            // Draw Goal Google Pin (Red teardrop marker)
+            drawGooglePin('#d93025', MAP_NODES[currentEnd].x, MAP_NODES[currentEnd].y);
+
+            // Draw User Location indicator (pulsing blue GPS dot representing current location)
+            let userX, userY;
+            if (isNavigating && activePath.length > 1) {
+                let segmentCount = activePath.length - 1;
+                let segmentIndex = Math.floor(navProgress * segmentCount);
+                if (segmentIndex >= segmentCount) segmentIndex = segmentCount - 1;
+
+                let segStart = MAP_NODES[activePath[segmentIndex]];
+                let segEnd = MAP_NODES[activePath[segmentIndex + 1]];
+
+                let localT = (navProgress * segmentCount) - segmentIndex;
+                userX = segStart.x + (segEnd.x - segStart.x) * localT;
+                userY = segStart.y + (segEnd.y - segStart.y) * localT;
+            } else {
+                userX = MAP_NODES[currentStart].x;
+                userY = MAP_NODES[currentStart].y;
+            }
+
+            // Glowing User Blue Dot (standard Google Maps GPS marker)
+            ctx.beginPath();
+            ctx.arc(userX, userY, 14 + Math.sin(Date.now() / 150) * 2, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(26, 115, 232, 0.2)';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(userX, userY, 7, 0, Math.PI * 2);
+            ctx.fillStyle = '#1a73e8';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // Camera Simulated Detections
+        function updateCameraAI(forceFix = false) {
+            // If custom image is loaded and we are in the periodic cycle, do not overwrite unless forced
+            if (isCustomImageLoaded && !forceFix) return;
+
+            const camBox = document.getElementById('cameraFeed');
+
+            // Read target subject based on selected option if custom image is set
+            let forcedType = null;
+            if (isCustomImageLoaded) {
+                forcedType = document.getElementById('imageTypeSelect').value;
+            }
+
+            // Decide object count based on selection to match user expectations
+            let numObjects = 0;
+            if (forcedType === 'cars_heavy' || forcedType === 'pedestrians_heavy') {
+                numObjects = Math.floor(Math.random() * 8) + 8; // 8 to 15 objects (heavy traffic/pedestrian)
+            } else if (forcedType === 'cars_light' || forcedType === 'pedestrians_light') {
+                numObjects = Math.floor(Math.random() * 3) + 1; // 1 to 3 objects (light traffic/pedestrian)
+            } else if (forcedType === 'obstacles') {
+                numObjects = Math.floor(Math.random() * 2) + 1; // 1 to 2 objects (focused obstacle)
+            } else {
+                numObjects = Math.floor(Math.random() * 5) + 2; // 2 to 6 objects (default)
+            }
+
+            // Clean older box components except overlays
+            document.querySelectorAll('.ai-object').forEach(el => el.remove());
+
+            // Update labels
+            document.getElementById('cameraDetections').textContent = `検知オブジェクト数: ${numObjects}`;
+
+            let summaryCounts = { '歩行者': 0, '車両': 0, '障害物': 0 };
+
+            for (let i = 0; i < numObjects; i++) {
+                const obj = document.createElement('div');
+                obj.className = 'ai-object';
+
+                // Random position & size for simulated box
+                const width = Math.floor(Math.random() * 50) + 30; // 30px to 80px width
+                const height = Math.floor(Math.random() * 40) + 20; // 20px to 60px height
+                const left = Math.floor(Math.random() * (camBox.clientWidth - width - 20)) + 10;
+                const top = Math.floor(Math.random() * (camBox.clientHeight - height - 30)) + 20;
+
+                obj.style.left = left + 'px';
+                obj.style.top = top + 'px';
+                obj.style.width = width + 'px';
+                obj.style.height = height + 'px';
+
+                let labelText = '';
+                if (forcedType === 'cars_heavy' || forcedType === 'cars_light') {
+                    labelText = '車両';
+                } else if (forcedType === 'pedestrians_heavy' || forcedType === 'pedestrians_light') {
+                    labelText = '歩行者';
+                } else if (forcedType === 'obstacles') {
+                    labelText = '障害物';
+                } else {
+                    // Default random
+                    const labels = ['歩行者', '車両', '障害物'];
+                    labelText = labels[Math.floor(Math.random() * labels.length)];
+                }
+
+                summaryCounts[labelText]++;
+
+                obj.innerHTML = `<span style="position: absolute; top: -14px; left: -1px; background: rgba(210, 153, 34, 0.85); color: #000; font-size: 8px; padding: 1px 4px; border-radius: 2px 2px 0 0; white-space: nowrap; font-weight: bold;">${labelText} ${Math.floor(Math.random() * 30 + 70)}%</span>`;
+                camBox.appendChild(obj);
+            }
+
+            // Return text summary for TTS
+            let details = [];
+            for (let key in summaryCounts) {
+                if (summaryCounts[key] > 0) {
+                    details.push(`${key}を ${summaryCounts[key]} 件`);
+                }
+            }
+            return `画像から、${details.join('、')}検出しました。`;
+        }
+
+        // Triggered when user selects a different image context
+        function changeUploadImageType() {
+            const resultText = updateCameraAI(true);
+            speakText("解析条件を変更しました。" + resultText);
+        }
+
+        // Handle Image Upload for AI Camera Feed
+        let isCustomImageLoaded = false;
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const imgElement = document.getElementById('uploadedImage');
+                imgElement.src = e.target.result;
+                imgElement.style.display = 'block';
+                isCustomImageLoaded = true;
+
+                document.getElementById('btnResetCam').disabled = false;
+                document.getElementById('imageTypeContainer').style.display = 'flex';
+
+                // Immediately trigger AI analysis overlay on the new image (forced to execute once)
+                const resultText = updateCameraAI(true);
+                speakText("画像をアップロードしました。AIによる画像解析を実行します。" + resultText);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Reset Camera Image back to default grid
+        function resetCameraImage() {
+            const imgElement = document.getElementById('uploadedImage');
+            imgElement.src = '';
+            imgElement.style.display = 'none';
+            isCustomImageLoaded = false;
+
+            document.getElementById('cameraFileInput').value = '';
+            document.getElementById('btnResetCam').disabled = true;
+            document.getElementById('imageTypeContainer').style.display = 'none';
+
+            updateCameraAI(true);
+            speakText("カメラフィードの画像を標準グリッドにリセットしました。");
+        }
+
+        // Clock display HUD updates
+        function updateHUDClock() {
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            const timeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('hudDateTime').innerHTML = `${dateStr}<br>${timeStr}`;
+        }
+
+        // Main Loop
+        function mainLoop(timestamp) {
+            drawMap();
+
+            // Auto progression simulator for navigation
+            if (isNavigating && activePath.length > 1) {
+                let step = (gpsSpeed / 100) * 0.005;
+                navProgress += step;
+
+                let segmentCount = activePath.length - 1;
+                let segmentIndex = Math.floor(navProgress * segmentCount);
+                if (segmentIndex >= segmentCount) segmentIndex = segmentCount - 1;
+
+                let localT = (navProgress * segmentCount) - segmentIndex;
+
+                // 1. Reached intermediate node / entered new segment
+                if (segmentIndex > lastAnnouncedSegment) {
+                    let nextStationName = MAP_NODES[activePath[segmentIndex + 1]].name;
+                    let text = `${MAP_NODES[activePath[segmentIndex]].name}を通過しました。次は、${nextStationName}方面へ進みます。`;
+
+                    // Congestion check for next edge
+                    let nextEdge = MAP_EDGES.find(e =>
+                        (e.from === activePath[segmentIndex] && e.to === activePath[segmentIndex + 1]) ||
+                        (e.from === activePath[segmentIndex + 1] && e.to === activePath[segmentIndex])
+                    );
+                    if (nextEdge) {
+                        let cg = getCongestion(nextEdge, currentMode);
+                        if (cg.level === 'TrafficJam') {
+                            text += "この先、渋滞しています。";
+                        } else if (cg.level === 'Congested') {
+                            text += "この先、少し混雑しています。";
+                        }
+                    }
+
+                    document.getElementById('navGuidanceText').innerHTML = `<strong>AIナビゲーター案内:</strong><br>${text}`;
+                    speakText(text);
+                    lastAnnouncedSegment = segmentIndex;
+                }
+
+                // 2. Approaching goal warning (70% through final segment)
+                if (segmentIndex === segmentCount - 1 && localT > 0.7 && !hasAnnouncedNearGoal) {
+                    let text = `まもなく目的地、${MAP_NODES[activePath[activePath.length - 1]].name}付近です。`;
+                    document.getElementById('navGuidanceText').innerHTML = `<strong>AIナビゲーター案内:</strong><br>${text}`;
+                    speakText(text);
+                    hasAnnouncedNearGoal = true;
+                }
+
+                // 3. Reached destination
+                if (navProgress >= 1) {
+                    navProgress = 0;
+                    speakText("目的地付近に到着しました。ナビゲーションを終了します。");
+                    stopNavigation();
+                }
+            } else if (isNavigating) {
+                // Fallback for single node paths
+                if (navProgress >= 1) {
+                    navProgress = 0;
+                    speakText("目的地付近に到着しました。ナビゲーションを終了します。");
+                    stopNavigation();
+                }
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        // Init Setup
+        window.onload = () => {
+            initSelectors();
+            resizeCanvas();
+            recenterMap(); // Auto center on user location on load
+            setInterval(() => {
+                updateCameraAI(false); // Only updates if NOT custom image
+            }, 3000);
+            setInterval(updateHUDClock, 1000);
+            updateCameraAI(true);
+            updateHUDClock();
+            requestAnimationFrame(mainLoop);
+
+            // Register Service Worker for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('./sw.js')
+                    .then((reg) => console.log('Service Worker Registered', reg))
+                    .catch((err) => console.error('Service Worker Registry Failed', err));
+            }
+        };
+    </script>
+</body>
+
+</html>
